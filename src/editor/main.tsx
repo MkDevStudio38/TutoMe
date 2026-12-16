@@ -1,0 +1,375 @@
+import { render } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { deleteGuide, deleteStep, getGuide, getSteps, listGuides, putGuide, putSteps, touchGuide } from '../lib/db';
+import { buildGuideHtml, downloadText, slugify } from '../lib/exportHtml';
+import type { Guide, Step } from '../lib/types';
+import '../styles.css';
+
+// ---------- Routage par ancre : #/ (bibliothèque) et #/guide/<id> (éditeur) ----------
+
+function useRoute(): string {
+  const [hash, setHash] = useState(location.hash || '#/');
+  useEffect(() => {
+    const onChange = () => setHash(location.hash || '#/');
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return hash;
+}
+
+function App() {
+  const route = useRoute();
+  const match = /^#\/guide\/([\w-]+)/.exec(route);
+  return (
+    <>
+      <header class="topbar">
+        <div class="topbar-inner">
+          <a class="brand" href="#/">
+            <img src="icons/icon48.png" alt="" />
+            Scribe libre
+          </a>
+          <span class="spacer" />
+          <span class="muted small">Vos guides restent dans ce navigateur.</span>
+        </div>
+      </header>
+      {match ? <GuideEditor key={match[1]} guideId={match[1]} /> : <Library />}
+    </>
+  );
+}
+
+// ---------- Bibliothèque ----------
+
+function Library() {
+  const [guides, setGuides] = useState<Guide[] | null>(null);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+
+  const load = async () => {
+    const list = await listGuides();
+    setGuides(list);
+    const next: Record<string, string> = {};
+    for (const g of list) {
+      const steps = await getSteps(g.id);
+      const first = steps.find((s) => s.image);
+      if (first?.image) next[g.id] = URL.createObjectURL(first.image);
+    }
+    setThumbs((old) => {
+      Object.values(old).forEach(URL.revokeObjectURL);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    document.title = 'Scribe libre · Mes guides';
+    load();
+  }, []);
+
+  const remove = async (g: Guide) => {
+    if (!confirm(`Supprimer le guide « ${g.title} » et ses ${g.stepCount} étapes ? Cette action est définitive.`)) return;
+    await deleteGuide(g.id);
+    load();
+  };
+
+  if (!guides) return <main class="page" />;
+
+  return (
+    <main class="page">
+      <h1>Mes guides</h1>
+      {guides.length === 0 ? (
+        <div class="empty">
+          <h2>Aucun guide pour l'instant</h2>
+          <p class="muted">
+            Cliquez sur l'icône Scribe libre dans la barre d'outils, puis sur « Démarrer l'enregistrement ». Effectuez
+            votre tâche, arrêtez l'enregistrement : votre guide apparaîtra ici.
+          </p>
+        </div>
+      ) : (
+        <div class="guide-grid">
+          {guides.map((g) => (
+            <article class="guide-card" key={g.id}>
+              <a
+                class="thumb"
+                href={`#/guide/${g.id}`}
+                style={thumbs[g.id] ? { backgroundImage: `url(${thumbs[g.id]})` } : undefined}
+                aria-label={`Ouvrir ${g.title}`}
+              />
+              <div class="body">
+                <a href={`#/guide/${g.id}`}>
+                  <h2>{g.title}</h2>
+                  <span class="muted small">
+                    {g.stepCount} étape{g.stepCount > 1 ? 's' : ''} ·{' '}
+                    {new Date(g.updatedAt).toLocaleDateString('fr-FR', { dateStyle: 'medium' })}
+                  </span>
+                </a>
+                <button class="btn-icon btn danger" title="Supprimer le guide" aria-label="Supprimer le guide" onClick={() => remove(g)}>
+                  <TrashIcon />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}
+
+// ---------- Éditeur d'un guide ----------
+
+function GuideEditor({ guideId }: { guideId: string }) {
+  const [guide, setGuide] = useState<Guide | null | undefined>(undefined);
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [saved, setSaved] = useState(true);
+  const [toast, setToast] = useState('');
+  const saveTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    (async () => {
+      setGuide((await getGuide(guideId)) ?? null);
+      setSteps(await getSteps(guideId));
+    })();
+  }, [guideId]);
+
+  useEffect(() => {
+    if (guide) document.title = `${guide.title} · Scribe libre`;
+  }, [guide?.title]);
+
+  // Une URL d'image par étape, libérée quand l'étape disparaît.
+  const imageUrls = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of steps) if (s.image) map.set(s.id, URL.createObjectURL(s.image));
+    return map;
+  }, [steps.map((s) => s.id + (s.image?.size ?? 0)).join()]);
+  useEffect(() => () => imageUrls.forEach((u) => URL.revokeObjectURL(u)), [imageUrls]);
+
+  const flash = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2500);
+  };
+
+  /** Enregistre avec un léger délai pour ne pas écrire à chaque frappe. */
+  const scheduleSave = (nextGuide: Guide, nextSteps: Step[]) => {
+    setSaved(false);
+    clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(async () => {
+      await putGuide({ ...nextGuide, stepCount: nextSteps.length, updatedAt: Date.now() });
+      await putSteps(nextSteps);
+      setSaved(true);
+    }, 400);
+  };
+
+  if (guide === undefined) return <main class="page" />;
+  if (guide === null) {
+    return (
+      <main class="page">
+        <div class="empty">
+          <h2>Guide introuvable</h2>
+          <p class="muted">
+            Il a peut-être été supprimé. <a href="#/">Revenir à mes guides</a>
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const updateGuide = (patch: Partial<Guide>) => {
+    const next = { ...guide, ...patch };
+    setGuide(next);
+    scheduleSave(next, steps);
+  };
+
+  const updateSteps = (next: Step[]) => {
+    const renumbered = next.map((s, i) => ({ ...s, order: i + 1 }));
+    setSteps(renumbered);
+    scheduleSave(guide, renumbered);
+  };
+
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= steps.length || from === to) return;
+    const next = [...steps];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    updateSteps(next);
+  };
+
+  const removeStep = async (index: number) => {
+    const step = steps[index];
+    await deleteStep(step.id);
+    updateSteps(steps.filter((_, i) => i !== index));
+    flash(`Étape ${index + 1} supprimée`);
+  };
+
+  const exportHtml = async () => {
+    const html = await buildGuideHtml(guide, steps);
+    downloadText(`${slugify(guide.title)}.html`, html, 'text/html');
+    flash('Page HTML téléchargée');
+  };
+
+  const exportPdf = async () => {
+    await touchGuide(guide.id, { title: guide.title, description: guide.description });
+    await putSteps(steps);
+    window.open(chrome.runtime.getURL(`print.html#${guide.id}`), '_blank');
+  };
+
+  return (
+    <main class="page">
+      <div class="meta-line">
+        <a class="link" href="#/">
+          ← Mes guides
+        </a>
+        <span class="spacer" />
+        <span class="save-state" aria-live="polite">
+          {saved ? 'Enregistré' : 'Enregistrement…'}
+        </span>
+        <button class="btn" onClick={exportPdf} title="Ouvre la fenêtre d'impression : choisissez « Enregistrer au format PDF »">
+          Exporter en PDF
+        </button>
+        <button class="btn btn-primary" onClick={exportHtml}>
+          Exporter en HTML
+        </button>
+      </div>
+
+      <label class="sr-only" for="guide-title" style={{ position: 'absolute', left: '-9999px' }}>
+        Titre du guide
+      </label>
+      <input
+        id="guide-title"
+        class="title-input"
+        value={guide.title}
+        onInput={(e) => updateGuide({ title: e.currentTarget.value })}
+        style={{ marginTop: '20px' }}
+      />
+      <textarea
+        class="desc-input"
+        placeholder="Description (facultative) : à quoi sert ce guide, pour qui…"
+        aria-label="Description du guide"
+        value={guide.description}
+        onInput={(e) => updateGuide({ description: e.currentTarget.value })}
+      />
+
+      {steps.length === 0 ? (
+        <div class="empty">
+          <h2>Ce guide n'a aucune étape</h2>
+          <p class="muted">L'enregistrement n'a capté aucune action. Les pages internes du navigateur ne peuvent pas être enregistrées.</p>
+        </div>
+      ) : (
+        <StepList steps={steps} imageUrls={imageUrls} onChange={updateSteps} onMove={move} onRemove={removeStep} />
+      )}
+
+      {toast && (
+        <div class="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </main>
+  );
+}
+
+interface StepListProps {
+  steps: Step[];
+  imageUrls: Map<string, string>;
+  onChange: (steps: Step[]) => void;
+  onMove: (from: number, to: number) => void;
+  onRemove: (index: number) => void;
+}
+
+function StepList({ steps, imageUrls, onChange, onMove, onRemove }: StepListProps) {
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [drop, setDrop] = useState<{ index: number; after: boolean } | null>(null);
+
+  const onDrop = () => {
+    if (dragIndex === null || !drop) return;
+    let to = drop.index + (drop.after ? 1 : 0);
+    if (dragIndex < to) to -= 1;
+    onMove(dragIndex, to);
+    setDragIndex(null);
+    setDrop(null);
+  };
+
+  return (
+    <ol class="steps">
+      {steps.map((step, i) => {
+        const cls = [
+          'step-card',
+          dragIndex === i ? 'dragging' : '',
+          drop?.index === i && dragIndex !== i ? (drop.after ? 'drop-after' : 'drop-before') : '',
+        ].join(' ');
+        return (
+          <li
+            key={step.id}
+            class={cls}
+            onDragOver={(e) => {
+              if (dragIndex === null) return;
+              e.preventDefault();
+              const box = e.currentTarget.getBoundingClientRect();
+              setDrop({ index: i, after: e.clientY > box.top + box.height / 2 });
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              onDrop();
+            }}
+          >
+            <div class="step-row">
+              <span
+                class="drag-handle"
+                draggable
+                title="Glisser pour déplacer l'étape"
+                aria-hidden="true"
+                onDragStart={(e) => {
+                  setDragIndex(i);
+                  e.dataTransfer?.setData('text/plain', String(i));
+                  const card = (e.currentTarget as HTMLElement).closest('li');
+                  if (card && e.dataTransfer) e.dataTransfer.setDragImage(card, 20, 20);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setDrop(null);
+                }}
+              >
+                ⋮⋮
+              </span>
+              <span class="step-number">{i + 1}</span>
+              <textarea
+                class="step-text-input"
+                rows={1}
+                aria-label={`Texte de l'étape ${i + 1}`}
+                value={step.text}
+                onInput={(e) => {
+                  const text = e.currentTarget.value;
+                  onChange(steps.map((s, j) => (j === i ? { ...s, text } : s)));
+                }}
+              />
+              <div class="step-actions">
+                <button class="btn btn-icon" title="Monter" aria-label={`Monter l'étape ${i + 1}`} disabled={i === 0} onClick={() => onMove(i, i - 1)}>
+                  ↑
+                </button>
+                <button
+                  class="btn btn-icon"
+                  title="Descendre"
+                  aria-label={`Descendre l'étape ${i + 1}`}
+                  disabled={i === steps.length - 1}
+                  onClick={() => onMove(i, i + 1)}
+                >
+                  ↓
+                </button>
+                <button class="btn btn-icon danger" title="Supprimer l'étape" aria-label={`Supprimer l'étape ${i + 1}`} onClick={() => onRemove(i)}>
+                  <TrashIcon />
+                </button>
+              </div>
+            </div>
+            {step.kind === 'navigate' && <p class="step-url">{step.url}</p>}
+            {imageUrls.get(step.id) && <img class="step-image" src={imageUrls.get(step.id)} alt={`Capture de l'étape ${i + 1}`} loading="lazy" />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
+render(<App />, document.getElementById('app')!);

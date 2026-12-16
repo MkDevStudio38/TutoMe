@@ -1,0 +1,22 @@
+{
+  "name": "scribe-libre",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Extension Chrome/Edge gratuite et open source qui enregistre vos actions et génère des guides pas à pas annotés.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "vite build && vite build --config vite.content.config.ts",
+    "typecheck": "tsc --noEmit",
+    "zip": "npm run build && cd dist && zip -qr ../scribe-libre-extension.zip ."
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/chrome": "^0.3.10",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,79 @@
+# Scribe libre
+
+Extension Chrome / Edge **gratuite, locale et open source** qui enregistre vos actions dans le
+navigateur et génère un guide pas à pas avec des captures d'écran annotées.
+
+Aucun compte, aucun serveur : les guides restent dans votre navigateur (IndexedDB).
+
+## Fonctionnalités (MVP 0.1)
+
+- **Enregistrement** : clics, saisies, choix dans les listes, touche Entrée, changements de page.
+- **Captures annotées** : une capture par étape, avec un cercle sur le point cliqué et un cadre autour de l'élément.
+- **Texte des étapes** généré par modèles de phrases en français : « Cliquez sur « Enregistrer » », « Saisissez « Marie » dans le champ « Nom » »…
+- **Masquage** : les mots de passe, e-mails, téléphones et numéros de carte sont floutés dans la page pendant l'enregistrement et leurs valeurs ne sont jamais écrites dans le guide. Option pour masquer toutes les saisies. Ajoutez `data-private` ou `data-scribe-mask` à un élément de vos propres pages pour le flouter.
+- **Éditeur** : modifier le titre, la description et le texte des étapes, réordonner (glisser-déposer ou flèches), supprimer une étape.
+- **Export** : page HTML autonome (un seul fichier, images intégrées) et PDF via la fenêtre d'impression.
+- Raccourci clavier : <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> pour démarrer ou arrêter.
+
+## Installer l'extension (mode développeur)
+
+1. Décompressez `scribe-libre-extension.zip` dans un dossier que vous garderez (par exemple `Documents/scribe-libre`).
+2. Ouvrez `chrome://extensions` (ou `edge://extensions` dans Edge).
+3. Activez **Mode développeur** (en haut à droite dans Chrome, à gauche dans Edge).
+4. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier décompressé (celui qui contient `manifest.json`).
+5. Épinglez l'icône Scribe libre dans la barre d'outils (icône puzzle, puis punaise).
+
+## Utiliser
+
+1. Ouvrez le site sur lequel vous voulez faire le guide.
+2. Cliquez sur l'icône Scribe libre, puis sur **Démarrer l'enregistrement** (le badge `REC` s'affiche).
+3. Faites votre tâche normalement.
+4. Rouvrez la popup et cliquez sur **Arrêter et ouvrir le guide** : l'éditeur s'ouvre dans un nouvel onglet.
+5. Retouchez les textes, réordonnez, puis **Exporter en HTML** ou **Exporter en PDF** (choisissez « Enregistrer au format PDF » dans la fenêtre d'impression).
+
+Pour partager un lien gratuitement : publiez le fichier HTML exporté sur GitHub Pages, Netlify ou tout hébergement statique.
+
+### Limites connues
+
+- Chrome n'autorise que 2 captures d'écran par seconde : si vous enchaînez les clics très vite, certaines captures montrent l'état un peu après l'action.
+- Les pages internes (`chrome://`, Chrome Web Store, `edge://`) ne peuvent pas être enregistrées.
+- Les iframes (contenus intégrés d'un autre site) ne sont pas encore enregistrées.
+
+## Développer
+
+Prérequis : Node.js 20 ou plus.
+
+```bash
+npm install
+npm run build      # produit dist/, à charger comme extension non empaquetée
+npm run typecheck  # vérification TypeScript
+npm run zip        # build + scribe-libre-extension.zip
+```
+
+Après chaque `npm run build`, cliquez sur l'icône « recharger » de l'extension dans `chrome://extensions`.
+
+### Architecture
+
+| Fichier | Rôle |
+|---|---|
+| `public/manifest.json` | Manifest V3 : permissions `tabs`, `storage`, `unlimitedStorage`, accès à tous les sites pour les captures |
+| `src/content.ts` | Content script : écoute clics, saisies, changements ; décrit l'élément (rôle, libellé accessible) ; floute les champs sensibles pendant l'enregistrement |
+| `src/background.ts` | Service worker : état de l'enregistrement, file de captures (`captureVisibleTab`, 2 par seconde max), annotation, stockage |
+| `src/lib/annotate.ts` | Dessin du cercle et du cadre, pixelisation des zones sensibles (OffscreenCanvas) |
+| `src/lib/stepText.ts` | Modèles de phrases en français pour chaque type d'action |
+| `src/lib/db.ts` | IndexedDB : magasins `guides` et `steps` (images en Blob WebP) |
+| `src/lib/exportHtml.ts` | Génération de la page HTML autonome (réutilisée pour l'impression PDF) |
+| `src/popup/` | Popup : démarrer / arrêter, guides récents, option de masquage |
+| `src/editor/` | Bibliothèque des guides et éditeur d'étapes |
+| `src/print/` | Page d'impression (PDF) |
+
+## Feuille de route
+
+1. ~~MVP : capture, captures annotées, liste d'étapes, export HTML/PDF~~
+2. Éditeur complet : floutage et recadrage à la main, flèches et textes sur les captures, ajout d'étapes manuelles.
+3. IA locale gratuite pour reformuler les étapes (Gemini Nano intégré à Chrome, Ollama), export Markdown et ZIP.
+4. Application bureau (Tauri) pour enregistrer hors du navigateur.
+
+## Licence
+
+MIT.
