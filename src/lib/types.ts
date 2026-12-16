@@ -67,6 +67,8 @@ export interface Step {
   kind: ActionKind;
   text: string;
   url: string;
+  /** Adresse affichée dans le guide : absente = url d'origine, chaîne vide = adresse masquée. */
+  displayUrl?: string;
   pageTitle: string;
   target?: TargetInfo;
   point?: { x: number; y: number };
@@ -104,3 +106,19 @@ export type Message =
   | { type: 'start-recording' }
   | { type: 'stop-recording' }
   | { type: 'state-changed'; state: RecordingState };
+
+/** Adresse à afficher pour une étape de navigation ('' si masquée ou sans objet). */
+export function shownUrl(step: Pick<Step, 'kind' | 'url' | 'displayUrl'>): string {
+  if (step.kind !== 'navigate') return '';
+  return (step.displayUrl ?? step.url).trim();
+}
+
+/** Adresse sans paramètres ni ancre : https://www.site.fr/chemin */
+export function shortUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.origin + (u.pathname === '/' ? '' : u.pathname);
+  } catch {
+    return url.split(/[?#]/)[0];
+  }
+}

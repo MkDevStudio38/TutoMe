@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { deleteGuide, deleteStep, getGuide, getSteps, listGuides, putGuide, putSteps, touchGuide } from '../lib/db';
 import { buildGuideHtml, downloadText, slugify } from '../lib/exportHtml';
-import type { Guide, Step } from '../lib/types';
+import { shortUrl, shownUrl, type Guide, type Step } from '../lib/types';
 import '../styles.css';
 
 // ---------- Routage par ancre : #/ (bibliothèque) et #/guide/<id> (éditeur) ----------
@@ -355,12 +355,62 @@ function StepList({ steps, imageUrls, onChange, onMove, onRemove }: StepListProp
                 </button>
               </div>
             </div>
-            {step.kind === 'navigate' && <p class="step-url">{step.url}</p>}
+            {step.kind === 'navigate' && (
+              <UrlEditor
+                step={step}
+                index={i}
+                onChange={(displayUrl) => onChange(steps.map((s, j) => (j === i ? { ...s, displayUrl } : s)))}
+              />
+            )}
             {imageUrls.get(step.id) && <img class="step-image" src={imageUrls.get(step.id)} alt={`Capture de l'étape ${i + 1}`} loading="lazy" />}
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** Adresse d'une étape de navigation : modifiable, raccourcissable, supprimable, restaurable. */
+function UrlEditor({ step, index, onChange }: { step: Step; index: number; onChange: (displayUrl: string | undefined) => void }) {
+  const url = shownUrl(step);
+  if (!url) {
+    return (
+      <div class="step-url-row">
+        <button class="link small" onClick={() => onChange(undefined)}>
+          Afficher l'adresse de la page
+        </button>
+      </div>
+    );
+  }
+  const short = shortUrl(url);
+  return (
+    <div class="step-url-row">
+      <textarea
+        class="step-url-input"
+        rows={1}
+        aria-label={`Adresse de la page, étape ${index + 1}`}
+        value={step.displayUrl ?? step.url}
+        onInput={(e) => onChange(e.currentTarget.value)}
+      />
+      {short !== url && (
+        <button class="btn btn-icon" title="Raccourcir (retirer les paramètres)" aria-label={`Raccourcir l'adresse de l'étape ${index + 1}`} onClick={() => onChange(short)}>
+          <ScissorsIcon />
+        </button>
+      )}
+      <button class="btn btn-icon danger" title="Supprimer l'adresse" aria-label={`Supprimer l'adresse de l'étape ${index + 1}`} onClick={() => onChange('')}>
+        <TrashIcon />
+      </button>
+    </div>
+  );
+}
+
+function ScissorsIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="6" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+      <path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12" />
+    </svg>
   );
 }
 

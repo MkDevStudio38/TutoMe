@@ -11,7 +11,7 @@ Aucun compte, aucun serveur : les guides restent dans votre navigateur (IndexedD
 - **Captures annotées** : une capture par étape, avec un cercle sur le point cliqué et un cadre autour de l'élément.
 - **Texte des étapes** généré par modèles de phrases en français : « Cliquez sur « Enregistrer » », « Saisissez « Marie » dans le champ « Nom » »…
 - **Masquage** : les mots de passe, e-mails, téléphones et numéros de carte sont floutés dans la page pendant l'enregistrement et leurs valeurs ne sont jamais écrites dans le guide. Option pour masquer toutes les saisies. Ajoutez `data-private` ou `data-tutome-mask` à un élément de vos propres pages pour le flouter.
-- **Éditeur** : modifier le titre, la description et le texte des étapes, réordonner (glisser-déposer ou flèches), supprimer une étape.
+- **Éditeur** : modifier le titre, la description et le texte des étapes, modifier, raccourcir ou supprimer l'adresse des pages, réordonner (glisser-déposer ou flèches), supprimer une étape.
 - **Export** : page HTML autonome (un seul fichier, images intégrées) et PDF via la fenêtre d'impression.
 - Raccourci clavier : <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> pour démarrer ou arrêter.
 

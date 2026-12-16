@@ -1,4 +1,4 @@
-import type { Guide, Step } from './types';
+import { shownUrl, type Guide, type Step } from './types';
 
 // Export d'un guide en page HTML autonome : un seul fichier, images intégrées, aucun script.
 // La même mise en page sert à l'impression PDF.
@@ -63,7 +63,8 @@ export async function buildGuideDocument(guide: Guide, steps: Step[]): Promise<G
     parts.push(`<div class="step-num">${i + 1}</div>`);
     parts.push('<div>');
     parts.push(`<p class="step-text">${escapeHtml(step.text)}</p>`);
-    if (step.kind === 'navigate') parts.push(`<p class="step-url">${escapeHtml(step.url)}</p>`);
+    const url = shownUrl(step);
+    if (url) parts.push(`<p class="step-url">${escapeHtml(url)}</p>`);
     parts.push('</div></div>');
     if (step.image) {
       const src = await blobToDataUrl(step.image);
