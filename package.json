@@ -1,6 +1,6 @@
 {
   "name": "tutome",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Extension Chrome/Edge gratuite et open source qui enregistre vos actions et génère des guides pas à pas annotés.",
   "license": "MIT",

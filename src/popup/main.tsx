@@ -43,7 +43,7 @@ function Popup() {
 
   const start = async () => {
     setBusy(true);
-    const next = await chrome.runtime.sendMessage({ type: 'start-recording' } satisfies Message);
+    const next = await chrome.runtime.sendMessage({ type: 'start-recording', multiTab: settings.multiTab } satisfies Message);
     setState(next);
     setBusy(false);
     window.close();
@@ -68,6 +68,9 @@ function Popup() {
             <span class="rec-dot" />
             Enregistrement en cours · {stepCount} étape{stepCount > 1 ? 's' : ''}
           </div>
+          <p class="muted small" style={{ margin: 0 }}>
+            {state.multiTab ? 'Tous les onglets sont suivis.' : "Seul l'onglet de départ est suivi."}
+          </p>
           <button class="btn btn-danger btn-block" onClick={stop} disabled={busy}>
             Arrêter et ouvrir le guide
           </button>
@@ -83,6 +86,18 @@ function Popup() {
               site web pour commencer.
             </p>
           )}
+          <label class="check">
+            <input
+              type="checkbox"
+              checked={settings.multiTab}
+              onChange={async (e) => setSettings(await saveSettings({ multiTab: e.currentTarget.checked }))}
+            />
+            <span>
+              Suivre plusieurs onglets
+              <br />
+              <span class="muted small">Les actions dans les autres onglets et les changements d'onglet deviennent des étapes.</span>
+            </span>
+          </label>
           <button class="btn btn-primary btn-block" onClick={start} disabled={busy}>
             Démarrer l'enregistrement
           </button>

@@ -29,7 +29,7 @@ export interface TargetInfo {
   checked?: boolean;
 }
 
-export type ActionKind = 'navigate' | 'click' | 'type' | 'select' | 'key';
+export type ActionKind = 'navigate' | 'click' | 'type' | 'select' | 'key' | 'switch-tab' | 'manual';
 
 /** Message envoyé par le content script au service worker pour chaque action. */
 export interface RecordedAction {
@@ -49,6 +49,22 @@ export interface RecordedAction {
   maskRects: Rect[];
   /** Vrai si l'action complète le clic précédent sur le même champ (clic puis saisie). */
   mergeWithPrevious?: boolean;
+}
+
+export type AnnotationKind = 'arrow' | 'rect' | 'text' | 'blur';
+
+/** Annotation dessinée sur une capture. Coordonnées en pixels de l'image brute. */
+export interface Annotation {
+  id: string;
+  kind: AnnotationKind;
+  /** Pour arrow : point de départ ; pour rect / blur / text : coin haut-gauche. */
+  x: number;
+  y: number;
+  /** Pour arrow : point d'arrivée (pointe) ; pour rect / blur : coin opposé. */
+  x2: number;
+  y2: number;
+  color: string;
+  text?: string;
 }
 
 export interface Guide {
@@ -73,10 +89,18 @@ export interface Step {
   target?: TargetInfo;
   point?: { x: number; y: number };
   viewport: { w: number; h: number; dpr: number };
-  /** Capture annotée (cercle + cadre, zones sensibles floutées). */
+  /** Capture finale (annotée, recadrée), utilisée par l'éditeur et les exports. */
   image?: Blob;
-  /** Capture sans annotation mais déjà floutée, gardée pour une future ré-annotation. */
+  /** Capture sans annotation mais déjà floutée : base de l'éditeur de captures. */
   rawImage?: Blob;
+  /** Onglet où l'action a eu lieu (usage interne pendant l'enregistrement). */
+  tabId?: number;
+  /** Mise en évidence automatique (cercle + cadre) ; vrai par défaut. */
+  autoHighlight?: boolean;
+  /** Annotations ajoutées dans l'éditeur, en pixels de rawImage. */
+  annotations?: Annotation[];
+  /** Recadrage, en pixels de rawImage. */
+  crop?: Rect;
   createdAt: number;
 }
 
@@ -84,6 +108,10 @@ export interface RecordingState {
   recording: boolean;
   guideId?: string;
   windowId?: number;
+  /** Onglet suivi en mode « un seul onglet ». */
+  tabId?: number;
+  /** Vrai si l'enregistrement suit tous les onglets. */
+  multiTab?: boolean;
   startedAt?: number;
 }
 
@@ -92,20 +120,24 @@ export interface Settings {
   maskAllInputs: boolean;
   /** Couleur de l'annotation. */
   highlightColor: string;
+  /** Suivre plusieurs onglets pendant l'enregistrement. */
+  multiTab: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   maskAllInputs: false,
   highlightColor: '#f97316',
+  multiTab: false,
 };
 
 /** Messages entre les différentes parties de l'extension. */
 export type Message =
   | { type: 'action'; action: RecordedAction }
   | { type: 'get-state' }
-  | { type: 'start-recording' }
+  | { type: 'start-recording'; multiTab?: boolean }
   | { type: 'stop-recording' }
-  | { type: 'state-changed'; state: RecordingState };
+  | { type: 'state-changed'; state: RecordingState }
+  | { type: 'is-top-frame' };
 
 /** Adresse à afficher pour une étape de navigation ('' si masquée ou sans objet). */
 export function shownUrl(step: Pick<Step, 'kind' | 'url' | 'displayUrl'>): string {

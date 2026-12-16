@@ -45,6 +45,12 @@ export function describeAction(a: RecordedAction): string {
     }
     case 'key':
       return `Appuyez sur ${keyName(a.key)}.`;
+    case 'switch-tab': {
+      const title = shorten(a.pageTitle || hostOf(a.url), 70);
+      return `Passez à l'onglet ${q(title)}.`;
+    }
+    case 'manual':
+      return '';
     case 'click':
     default:
       return describeClick(role, label, a.target?.checked);

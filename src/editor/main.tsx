@@ -2,7 +2,11 @@ import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { deleteGuide, deleteStep, getGuide, getSteps, listGuides, putGuide, putSteps, touchGuide } from '../lib/db';
 import { buildGuideHtml, downloadText, slugify } from '../lib/exportHtml';
-import { shortUrl, shownUrl, type Guide, type Step } from '../lib/types';
+import { IMAGE_TYPE } from '../lib/annotate';
+import { newId } from '../lib/id';
+import { loadSettings } from '../lib/settings';
+import { DEFAULT_SETTINGS, shortUrl, shownUrl, type Guide, type Settings, type Step } from '../lib/types';
+import { ImageEditor, type ImageEditResult } from './ImageEditor';
 import '../styles.css';
 
 // ---------- Routage par ancre : #/ (bibliothèque) et #/guide/<id> (éditeur) ----------
@@ -120,11 +124,14 @@ function GuideEditor({ guideId }: { guideId: string }) {
   const [saved, setSaved] = useState(true);
   const [toast, setToast] = useState('');
   const saveTimer = useRef<number | undefined>(undefined);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       setGuide((await getGuide(guideId)) ?? null);
       setSteps(await getSteps(guideId));
+      setSettings(await loadSettings());
     })();
   }, [guideId]);
 
@@ -132,13 +139,29 @@ function GuideEditor({ guideId }: { guideId: string }) {
     if (guide) document.title = `${guide.title} · TutoMe`;
   }, [guide?.title]);
 
-  // Une URL d'image par étape, libérée quand l'étape disparaît.
+  // Une URL par image (clé : le Blob lui-même), libérée quand l'image n'est plus utilisée.
+  const urlCache = useRef(new Map<Blob, string>());
   const imageUrls = useMemo(() => {
     const map = new Map<string, string>();
-    for (const s of steps) if (s.image) map.set(s.id, URL.createObjectURL(s.image));
+    const used = new Set<Blob>();
+    for (const s of steps) {
+      if (!s.image) continue;
+      let url = urlCache.current.get(s.image);
+      if (!url) {
+        url = URL.createObjectURL(s.image);
+        urlCache.current.set(s.image, url);
+      }
+      used.add(s.image);
+      map.set(s.id, url);
+    }
+    for (const [blob, url] of urlCache.current) {
+      if (!used.has(blob)) {
+        URL.revokeObjectURL(url);
+        urlCache.current.delete(blob);
+      }
+    }
     return map;
-  }, [steps.map((s) => s.id + (s.image?.size ?? 0)).join()]);
-  useEffect(() => () => imageUrls.forEach((u) => URL.revokeObjectURL(u)), [imageUrls]);
+  }, [steps]);
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -197,6 +220,74 @@ function GuideEditor({ guideId }: { guideId: string }) {
     flash(`Étape ${index + 1} supprimée`);
   };
 
+  const insertStep = (at: number) => {
+    const prev = steps[at - 1] ?? steps[at];
+    const step: Step = {
+      id: newId(),
+      guideId: guide.id,
+      order: at + 1,
+      kind: 'manual',
+      text: '',
+      url: prev?.url ?? '',
+      pageTitle: prev?.pageTitle ?? '',
+      viewport: { w: 0, h: 0, dpr: 1 },
+      createdAt: Date.now(),
+    };
+    const next = [...steps];
+    next.splice(at, 0, step);
+    updateSteps(next);
+    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(`[data-step-text="${step.id}"]`)?.focus());
+  };
+
+  const duplicateStep = (index: number) => {
+    const copy: Step = { ...steps[index], id: newId(), createdAt: Date.now() };
+    const next = [...steps];
+    next.splice(index + 1, 0, copy);
+    updateSteps(next);
+    flash(`Étape ${index + 1} dupliquée`);
+  };
+
+  const patchStep = (id: string, patch: Partial<Step>) => updateSteps(steps.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+
+  const addImage = async (id: string, file: Blob) => {
+    if (!file.type.startsWith('image/')) {
+      flash("Ce fichier n'est pas une image.");
+      return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+      const blob = await canvas.convertToBlob({ type: IMAGE_TYPE, quality: 0.9 });
+      patchStep(id, {
+        rawImage: blob,
+        image: blob,
+        annotations: [],
+        crop: undefined,
+        point: undefined,
+        target: undefined,
+        autoHighlight: false,
+        viewport: { w: bitmap.width, h: bitmap.height, dpr: 1 },
+      });
+      bitmap.close();
+    } catch {
+      flash("Impossible de lire cette image. Essayez un fichier PNG ou JPEG.");
+    }
+  };
+
+  const removeImage = (id: string) => {
+    patchStep(id, { image: undefined, rawImage: undefined, annotations: [], crop: undefined });
+    flash('Capture retirée');
+  };
+
+  const saveImageEdit = (id: string, result: ImageEditResult) => {
+    patchStep(id, result);
+    setEditingId(null);
+    flash('Capture enregistrée');
+  };
+
+  const editingIndex = steps.findIndex((s) => s.id === editingId);
+
   const exportHtml = async () => {
     const html = await buildGuideHtml(guide, steps);
     downloadText(`${slugify(guide.title)}.html`, html, 'text/html');
@@ -249,9 +340,35 @@ function GuideEditor({ guideId }: { guideId: string }) {
         <div class="empty">
           <h2>Ce guide n'a aucune étape</h2>
           <p class="muted">L'enregistrement n'a capté aucune action. Les pages internes du navigateur ne peuvent pas être enregistrées.</p>
+          <button class="btn btn-primary" style={{ marginTop: '16px' }} onClick={() => insertStep(0)}>
+            Ajouter une étape
+          </button>
         </div>
       ) : (
-        <StepList steps={steps} imageUrls={imageUrls} onChange={updateSteps} onMove={move} onRemove={removeStep} />
+        <StepList
+          steps={steps}
+          imageUrls={imageUrls}
+          onChange={updateSteps}
+          onMove={move}
+          onRemove={removeStep}
+          onInsert={insertStep}
+          onDuplicate={duplicateStep}
+          onEditImage={setEditingId}
+          onAddImage={addImage}
+          onRemoveImage={removeImage}
+        />
+      )}
+
+      {editingIndex >= 0 && (
+        <ImageEditor
+          key={editingId}
+          step={steps[editingIndex]}
+          stepNumber={editingIndex + 1}
+          defaultColor="#dc2626"
+          highlightColor={settings.highlightColor}
+          onSave={(r) => saveImageEdit(steps[editingIndex].id, r)}
+          onClose={() => setEditingId(null)}
+        />
       )}
 
       {toast && (
@@ -269,9 +386,14 @@ interface StepListProps {
   onChange: (steps: Step[]) => void;
   onMove: (from: number, to: number) => void;
   onRemove: (index: number) => void;
+  onInsert: (at: number) => void;
+  onDuplicate: (index: number) => void;
+  onEditImage: (id: string) => void;
+  onAddImage: (id: string, file: Blob) => void;
+  onRemoveImage: (id: string) => void;
 }
 
-function StepList({ steps, imageUrls, onChange, onMove, onRemove }: StepListProps) {
+function StepList({ steps, imageUrls, onChange, onMove, onRemove, onInsert, onDuplicate, onEditImage, onAddImage, onRemoveImage }: StepListProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [drop, setDrop] = useState<{ index: number; after: boolean } | null>(null);
 
@@ -287,6 +409,7 @@ function StepList({ steps, imageUrls, onChange, onMove, onRemove }: StepListProp
   return (
     <ol class="steps">
       {steps.map((step, i) => {
+        const imageUrl = imageUrls.get(step.id);
         const cls = [
           'step-card',
           dragIndex === i ? 'dragging' : '',
@@ -330,6 +453,8 @@ function StepList({ steps, imageUrls, onChange, onMove, onRemove }: StepListProp
               <textarea
                 class="step-text-input"
                 rows={1}
+                data-step-text={step.id}
+                placeholder="Décrivez cette étape…"
                 aria-label={`Texte de l'étape ${i + 1}`}
                 value={step.text}
                 onInput={(e) => {
@@ -350,6 +475,9 @@ function StepList({ steps, imageUrls, onChange, onMove, onRemove }: StepListProp
                 >
                   ↓
                 </button>
+                <button class="btn btn-icon" title="Dupliquer l'étape" aria-label={`Dupliquer l'étape ${i + 1}`} onClick={() => onDuplicate(i)}>
+                  <CopyIcon />
+                </button>
                 <button class="btn btn-icon danger" title="Supprimer l'étape" aria-label={`Supprimer l'étape ${i + 1}`} onClick={() => onRemove(i)}>
                   <TrashIcon />
                 </button>
@@ -362,11 +490,99 @@ function StepList({ steps, imageUrls, onChange, onMove, onRemove }: StepListProp
                 onChange={(displayUrl) => onChange(steps.map((s, j) => (j === i ? { ...s, displayUrl } : s)))}
               />
             )}
-            {imageUrls.get(step.id) && <img class="step-image" src={imageUrls.get(step.id)} alt={`Capture de l'étape ${i + 1}`} loading="lazy" />}
+            {imageUrl ? (
+              <div class="step-figure">
+                <button class="step-image-button" title="Modifier la capture" onClick={() => onEditImage(step.id)}>
+                  <img class="step-image" src={imageUrl} alt={`Capture de l'étape ${i + 1}`} loading="lazy" />
+                </button>
+                <div class="step-image-actions">
+                  <button class="btn" onClick={() => onEditImage(step.id)}>
+                    <PencilIcon /> Modifier la capture
+                  </button>
+                  <button class="btn btn-icon danger" title="Retirer la capture" aria-label={`Retirer la capture de l'étape ${i + 1}`} onClick={() => onRemoveImage(step.id)}>
+                    <TrashIcon />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <ImageDrop stepId={step.id} index={i} onFile={onAddImage} />
+            )}
+            <button class="insert-step" onClick={() => onInsert(i + 1)} aria-label={`Ajouter une étape après l'étape ${i + 1}`}>
+              <span>+ Ajouter une étape</span>
+            </button>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** Zone pour ajouter une capture à une étape : choisir un fichier ou coller une image. */
+function ImageDrop({ stepId, index, onFile }: { stepId: string; index: number; onFile: (id: string, file: Blob) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      class={`image-drop${over ? ' over' : ''}`}
+      tabIndex={0}
+      aria-label={`Ajouter une capture à l'étape ${index + 1} : collez une image ou déposez un fichier`}
+      onPaste={(e) => {
+        const item = Array.from(e.clipboardData?.items ?? []).find((it) => it.type.startsWith('image/'));
+        const file = item?.getAsFile();
+        if (file) {
+          e.preventDefault();
+          onFile(stepId, file);
+        }
+      }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer?.types.includes('Files')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        const file = e.dataTransfer?.files[0];
+        if (!file) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOver(false);
+        onFile(stepId, file);
+      }}
+    >
+      <button class="btn" onClick={() => inputRef.current?.click()}>
+        Ajouter une capture
+      </button>
+      <span class="muted small">ou cliquez ici puis collez une image (Ctrl+V), ou déposez un fichier</span>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          if (file) onFile(stepId, file);
+          e.currentTarget.value = '';
+        }}
+      />
+    </div>
+  );
+}
+
+function CopyIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+    </svg>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+    </svg>
   );
 }
 

@@ -101,7 +101,7 @@ function init() {
     .then((state) => {
       recording = !!state?.recording;
       applyLiveMask();
-      if (recording) emit({ kind: 'navigate' });
+      if (recording && IS_TOP) emit({ kind: 'navigate' });
     })
     .catch(() => {});
 
@@ -124,6 +124,7 @@ function init() {
     }
   });
 
+  window.addEventListener('message', onFrameMessage);
   window.addEventListener('pagehide', () => recording && flushPendingClick());
   window.addEventListener('pointerdown', onPointerDown, true);
   window.addEventListener('change', onChange, true);
@@ -223,14 +224,92 @@ function flushPendingClick(except?: Element) {
 }
 
 function emit(partial: Omit<RecordedAction, 'url' | 'pageTitle' | 'viewport' | 'maskRects'>) {
-  const action: RecordedAction = {
-    ...partial,
-    url: location.href,
-    pageTitle: document.title,
-    viewport: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio },
-    maskRects: collectMaskRects(),
-  };
-  send({ type: 'action', action });
+  // Les mesures sont prises tout de suite (avant que la page ne bouge), puis décalées
+  // de la position de l'iframe dans la page principale.
+  const maskRects = collectMaskRects();
+  const local = { ...partial };
+  getFrameOffset().then((off) => {
+    const shift = (r: Rect): Rect => ({ x: r.x + off.x, y: r.y + off.y, w: r.w, h: r.h });
+    const action: RecordedAction = {
+      ...local,
+      target: local.target ? { ...local.target, rect: shift(local.target.rect) } : undefined,
+      point: local.point ? { x: local.point.x + off.x, y: local.point.y + off.y } : undefined,
+      url: location.href,
+      pageTitle: document.title,
+      viewport: { w: off.vw, h: off.vh, dpr: window.devicePixelRatio },
+      maskRects: maskRects.map(shift),
+    };
+    send({ type: 'action', action });
+  });
+}
+
+// ---------- Contenus intégrés (iframes) ----------
+// Chaque cadre demande à son parent où il se trouve ; le parent répond avec la position de
+// l'iframe ajoutée à sa propre position (récursivement jusqu'à la page principale).
+
+const IS_TOP = window === window.top;
+const FRAME_REQ = 'tutome:frame-offset-request';
+const FRAME_RES = 'tutome:frame-offset-response';
+
+interface FrameOffset {
+  x: number;
+  y: number;
+  /** Taille du viewport de la page principale. */
+  vw: number;
+  vh: number;
+}
+
+let frameReqSeq = 0;
+const pendingOffsets = new Map<string, (o: FrameOffset) => void>();
+
+function topOffset(): FrameOffset {
+  return { x: 0, y: 0, vw: window.innerWidth, vh: window.innerHeight };
+}
+
+function getFrameOffset(): Promise<FrameOffset> {
+  if (IS_TOP) return Promise.resolve(topOffset());
+  return new Promise((resolve) => {
+    const id = `${Date.now()}-${++frameReqSeq}-${Math.random()}`;
+    const timer = setTimeout(() => {
+      pendingOffsets.delete(id);
+      resolve(topOffset());
+    }, 400);
+    pendingOffsets.set(id, (o) => {
+      clearTimeout(timer);
+      resolve(o);
+    });
+    window.parent.postMessage({ type: FRAME_REQ, id }, '*');
+  });
+}
+
+function onFrameMessage(e: MessageEvent) {
+  const data = e.data as { type?: string; id?: string; offset?: FrameOffset } | null;
+  if (!data || typeof data !== 'object' || typeof data.id !== 'string') return;
+
+  if (data.type === FRAME_RES && e.source === window.parent) {
+    const o = data.offset;
+    if (o && [o.x, o.y, o.vw, o.vh].every((n) => typeof n === 'number' && Number.isFinite(n))) {
+      pendingOffsets.get(data.id)?.(o);
+      pendingOffsets.delete(data.id);
+    }
+    return;
+  }
+
+  if (data.type === FRAME_REQ && e.source) {
+    const frame = Array.from(document.querySelectorAll('iframe, frame')).find(
+      (f) => (f as HTMLIFrameElement).contentWindow === e.source,
+    ) as HTMLIFrameElement | undefined;
+    if (!frame) return;
+    const r = frame.getBoundingClientRect();
+    const cs = getComputedStyle(frame);
+    const innerX = r.left + frame.clientLeft + parseFloat(cs.paddingLeft || '0');
+    const innerY = r.top + frame.clientTop + parseFloat(cs.paddingTop || '0');
+    const source = e.source as Window;
+    getFrameOffset().then((own) => {
+      const offset: FrameOffset = { x: own.x + innerX, y: own.y + innerY, vw: own.vw, vh: own.vh };
+      source.postMessage({ type: FRAME_RES, id: data.id, offset }, '*');
+    });
+  }
 }
 
 // ---------- Description des éléments ----------
