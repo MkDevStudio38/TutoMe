@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TutoMe",
   "short_name": "TutoMe",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Enregistrez vos actions et obtenez un guide pas à pas avec captures annotées. Gratuit, local, open source.",
   "minimum_chrome_version": "120",
   "icons": {

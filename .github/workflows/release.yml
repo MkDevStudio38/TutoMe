@@ -1,0 +1,89 @@
+# Publie une version : extension (Chrome, Edge, Opera) + application de bureau (Windows, macOS, Linux).
+# Déclenchement : pousser une étiquette « v0.3.0 » (git tag v0.3.0 && git push origin v0.3.0),
+# ou lancer le workflow à la main depuis l'onglet Actions.
+# La version est créée en brouillon : relisez-la dans « Releases » puis publiez-la.
+name: Publier une version
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extension:
+    name: Extension
+    runs-on: ubuntu-24.04
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run zip
+      - name: Créer la version (brouillon)
+        id: release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.run_number) }}
+          name: TutoMe ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
+          draft: true
+          body: |
+            **Extension** : décompressez `tutome-chrome-edge.zip` (ou `tutome-opera.zip`) puis chargez le dossier dans la page des extensions, en mode développeur.
+
+            **Application de bureau** :
+            - Windows : `TutoMe_x.y.z_x64-setup.exe` (Windows peut afficher « Windows a protégé votre ordinateur » : Informations complémentaires > Exécuter quand même).
+            - macOS : `TutoMe_x.y.z_universal.dmg`. L'application n'est pas signée : après l'avoir copiée dans Applications, lancez `xattr -cr /Applications/TutoMe.app` dans le Terminal, puis autorisez TutoMe dans Réglages Système > Confidentialité et sécurité > Accessibilité et Enregistrement de l'écran.
+            - Linux : `.AppImage` ou `.deb` (session X11).
+          files: |
+            tutome-chrome-edge.zip
+            tutome-opera.zip
+
+  desktop:
+    name: Bureau (${{ matrix.name }})
+    needs: extension
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ''
+          - name: macOS
+            os: macos-latest
+            args: '--target universal-apple-darwin'
+          - name: Linux
+            os: ubuntu-22.04
+            args: ''
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dépendances Linux
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev patchelf \
+            libxdo-dev libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev libgbm-dev libegl-dev libx11-dev libclang-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          releaseId: ${{ needs.extension.outputs.release_id }}
+          args: ${{ matrix.args }}

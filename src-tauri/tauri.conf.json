@@ -1,0 +1,39 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TutoMe",
+  "version": "0.3.0",
+  "identifier": "fr.mkdevstudio.tutome",
+  "build": {
+    "beforeDevCommand": "npm run dev:desktop",
+    "devUrl": "http://localhost:5174",
+    "beforeBuildCommand": "npm run build:desktop",
+    "frontendDist": "../dist-desktop"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "TutoMe",
+        "width": 1200,
+        "height": 820,
+        "minWidth": 420,
+        "minHeight": 500
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Productivity",
+    "shortDescription": "Guides pas à pas avec captures annotées",
+    "longDescription": "TutoMe enregistre vos clics dans toutes les applications et crée un guide pas à pas avec captures d'écran annotées. Gratuit, local, open source.",
+    "copyright": "MIT",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
+  }
+}

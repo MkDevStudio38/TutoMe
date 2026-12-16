@@ -181,3 +181,4 @@ code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12p
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .btn-icon.busy svg { animation: none; } }
 .meta-line { flex-wrap: wrap; }
+.desktop-error { font-size: 13px; color: #991b1b; background: #fef2f2; padding: 6px 10px; border-radius: 6px; max-width: 520px; }

@@ -5,7 +5,7 @@ navigateur et génère un guide pas à pas avec des captures d'écran annotées.
 
 Aucun compte, aucun serveur : les guides restent dans votre navigateur (IndexedDB).
 
-## Fonctionnalités (0.2)
+## Fonctionnalités (0.3)
 
 - **Enregistrement** : clics, saisies, choix dans les listes, touche Entrée, changements de page, y compris dans les contenus intégrés (iframes).
 - **Plusieurs onglets** (option à cocher avant de démarrer) : les actions dans les autres onglets et les changements d'onglet deviennent des étapes. Sans l'option, seul l'onglet de départ est suivi.
@@ -15,6 +15,8 @@ Aucun compte, aucun serveur : les guides restent dans votre navigateur (IndexedD
 - **Éditeur** : modifier le titre, la description et le texte des étapes, modifier, raccourcir ou supprimer l'adresse des pages, réordonner (glisser-déposer ou flèches), dupliquer ou supprimer une étape, ajouter une étape à la main.
 - **Éditeur de captures** : flèches, cadres, textes, floutage d'une zone, recadrage, couleurs, annulation (Ctrl+Z), cercle de clic activable. Ajouter une capture à une étape (fichier, glisser-déposer ou Ctrl+V) ou la retirer.
 - **Export** : page HTML autonome (un seul fichier, images intégrées) et PDF via la fenêtre d'impression.
+- **Assistant de rédaction (IA)**, au choix dans **Réglages** : Gemini Nano intégré à Chrome (gratuit, local), Ollama sur l'ordinateur (gratuit, local) ou une API compatible OpenAI avec votre clé (OpenAI, Mistral, Groq, OpenRouter…). Bouton « Améliorer avec l'IA » (titre, description et toutes les étapes, annulable) et reformulation d'une étape. Seul le texte est envoyé, jamais les captures.
+- **Application de bureau** (Windows, macOS, Linux) : enregistre les clics dans toutes les applications, avec le même éditeur.
 - Raccourci clavier : <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> pour démarrer ou arrêter.
 
 ## Installer l'extension (mode développeur)
@@ -40,7 +42,19 @@ Opera repose sur Chromium et accepte les extensions Manifest V3 : c'est le même
 
 Le même ZIP peut être envoyé sur la boutique Opera (addons.opera.com).
 
-## Utiliser
+## Application de bureau
+
+Téléchargez l'installeur dans la page **Releases** du dépôt (créé automatiquement par GitHub Actions, voir plus bas).
+
+- **Windows** : lancez `TutoMe_…_x64-setup.exe`. L'application n'est pas signée : si Windows affiche « Windows a protégé votre ordinateur », cliquez sur *Informations complémentaires* puis *Exécuter quand même*.
+- **macOS** : ouvrez le `.dmg` et copiez TutoMe dans Applications, puis dans le Terminal : `xattr -cr /Applications/TutoMe.app`. Au premier enregistrement, autorisez TutoMe dans *Réglages Système > Confidentialité et sécurité* : **Accessibilité** (clics) et **Enregistrement de l'écran** (captures), puis relancez TutoMe.
+- **Linux** : `.AppImage` ou `.deb`. L'enregistrement demande une session X11 (pas Wayland pour l'instant).
+
+Utilisation : **Démarrer l'enregistrement** (ou <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd>, <kbd>Cmd</kbd> + <kbd>Option</kbd> + <kbd>S</kbd> sur Mac). La fenêtre se réduit ; chaque clic devient une étape avec une capture de l'écran cliqué. Arrêtez avec le même raccourci ou un clic sur l'icône TutoMe près de l'horloge.
+
+Confidentialité : aucune touche n'est enregistrée, seulement le fait qu'un texte a été saisi (la capture est celle d'avant la saisie). Les guides restent sur l'ordinateur.
+
+## Utiliser l'extension
 
 1. Ouvrez le site sur lequel vous voulez faire le guide.
 2. Cliquez sur l'icône TutoMe, puis sur **Démarrer l'enregistrement** (le badge `REC` s'affiche).
@@ -69,6 +83,25 @@ npm run zip        # build + tutome-chrome-edge.zip et tutome-opera.zip
 
 Après chaque `npm run build`, cliquez sur l'icône « recharger » de l'extension dans `chrome://extensions` (ou `opera://extensions`).
 
+### Application de bureau (Tauri 2)
+
+Prérequis : Rust stable et les [dépendances Tauri](https://v2.tauri.app/start/prerequisites/) de votre système.
+
+```bash
+npm run desktop        # lance l'application en développement
+npm run desktop:build  # produit l'installeur de votre système dans src-tauri/target/release/bundle
+```
+
+### Publier une version (GitHub Actions)
+
+Le workflow `.github/workflows/release.yml` construit l'extension et les installeurs Windows, macOS et Linux, puis crée une version en **brouillon** dans *Releases*.
+
+1. Mettez le même numéro de version dans `package.json`, `public/manifest.json`, `src-tauri/tauri.conf.json` et `src-tauri/Cargo.toml`.
+2. `git tag v0.3.0 && git push origin v0.3.0` (ou *Actions > Publier une version > Run workflow*).
+3. Relisez le brouillon dans *Releases* et cliquez sur *Publish release*.
+
+Aucun secret n'est nécessaire. Dans *Settings > Actions > General*, les actions doivent être autorisées (c'est le cas par défaut).
+
 ### Architecture
 
 | Fichier | Rôle |
@@ -83,13 +116,17 @@ Après chaque `npm run build`, cliquez sur l'icône « recharger » de l'extensi
 | `src/popup/` | Popup : démarrer / arrêter, guides récents, option de masquage |
 | `src/editor/` | Bibliothèque des guides, éditeur d'étapes et éditeur de captures (`ImageEditor.tsx`) |
 | `src/print/` | Page d'impression (PDF) |
+| `src/lib/ai.ts` | Assistant de rédaction : Gemini Nano (Prompt API), Ollama, API compatible OpenAI |
+| `src/lib/platform.ts` | Différences extension / bureau (stockage, fichiers, impression, requêtes HTTP) |
+| `src/desktop/`, `desktop/` | Interface de l'application de bureau (même éditeur) et réception des clics |
+| `src-tauri/` | Application Tauri : surveillance des clics (`device_query`), captures (`xcap`), fenêtre active, raccourci global, icône de notification |
 
 ## Feuille de route
 
 1. ~~MVP : capture, captures annotées, liste d'étapes, export HTML/PDF~~
 2. ~~Éditeur complet : floutage et recadrage à la main, flèches et textes sur les captures, ajout d'étapes manuelles~~ ; iframes et plusieurs onglets.
-3. IA locale gratuite pour reformuler les étapes (Gemini Nano intégré à Chrome, Ollama), export Markdown et ZIP.
-4. Application bureau (Tauri) pour enregistrer hors du navigateur.
+3. ~~IA locale gratuite (Gemini Nano, Ollama)~~ ; export Markdown et ZIP.
+4. ~~Application bureau (Tauri) pour enregistrer hors du navigateur~~.
 
 ## Licence
 

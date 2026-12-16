@@ -1,6 +1,6 @@
 {
   "name": "tutome",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Extension Chrome/Edge gratuite et open source qui enregistre vos actions et génère des guides pas à pas annotés.",
   "license": "MIT",
@@ -8,7 +8,11 @@
   "scripts": {
     "build": "vite build && vite build --config vite.content.config.ts",
     "typecheck": "tsc --noEmit",
-    "zip": "npm run build && rm -f tutome-*.zip && cd dist && zip -qr ../tutome-chrome-edge.zip . && cp ../tutome-chrome-edge.zip ../tutome-opera.zip"
+    "zip": "npm run build && rm -f tutome-*.zip && cd dist && zip -qr ../tutome-chrome-edge.zip . && cp ../tutome-chrome-edge.zip ../tutome-opera.zip",
+    "dev:desktop": "vite --config vite.desktop.config.ts",
+    "build:desktop": "vite build --config vite.desktop.config.ts",
+    "desktop": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
