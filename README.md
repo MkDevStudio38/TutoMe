@@ -10,18 +10,33 @@ Aucun compte, aucun serveur : les guides restent dans votre navigateur (IndexedD
 - **Enregistrement** : clics, saisies, choix dans les listes, touche Entrée, changements de page.
 - **Captures annotées** : une capture par étape, avec un cercle sur le point cliqué et un cadre autour de l'élément.
 - **Texte des étapes** généré par modèles de phrases en français : « Cliquez sur « Enregistrer » », « Saisissez « Marie » dans le champ « Nom » »…
-- **Masquage** : les mots de passe, e-mails, téléphones et numéros de carte sont floutés dans la page pendant l'enregistrement et leurs valeurs ne sont jamais écrites dans le guide. Option pour masquer toutes les saisies. Ajoutez `data-private` ou `data-scribe-mask` à un élément de vos propres pages pour le flouter.
+- **Masquage** : les mots de passe, e-mails, téléphones et numéros de carte sont floutés dans la page pendant l'enregistrement et leurs valeurs ne sont jamais écrites dans le guide. Option pour masquer toutes les saisies. Ajoutez `data-private` ou `data-tutome-mask` à un élément de vos propres pages pour le flouter.
 - **Éditeur** : modifier le titre, la description et le texte des étapes, réordonner (glisser-déposer ou flèches), supprimer une étape.
 - **Export** : page HTML autonome (un seul fichier, images intégrées) et PDF via la fenêtre d'impression.
 - Raccourci clavier : <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> pour démarrer ou arrêter.
 
 ## Installer l'extension (mode développeur)
 
-1. Décompressez `scribe-libre-extension.zip` dans un dossier que vous garderez (par exemple `Documents/scribe-libre`).
+### Chrome et Edge
+
+1. Décompressez `tutome-chrome-edge.zip` dans un dossier que vous garderez (par exemple `Documents/tutome`).
 2. Ouvrez `chrome://extensions` (ou `edge://extensions` dans Edge).
 3. Activez **Mode développeur** (en haut à droite dans Chrome, à gauche dans Edge).
 4. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier décompressé (celui qui contient `manifest.json`).
 5. Épinglez l'icône TutoMe dans la barre d'outils (icône puzzle, puis punaise).
+
+### Opera
+
+Opera repose sur Chromium et accepte les extensions Manifest V3 : c'est le même code.
+
+1. Décompressez `tutome-opera.zip` dans un dossier que vous garderez.
+2. Ouvrez `opera://extensions` (ou <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>E</kbd>).
+3. Activez **Mode développeur** (en haut à droite).
+4. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier décompressé (celui qui contient `manifest.json`).
+5. Épinglez TutoMe : icône cube à droite de la barre d'adresse, puis punaise à côté de TutoMe.
+6. Si le raccourci <kbd>Alt</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd> ne réagit pas, réglez-le dans `opera://extensions/shortcuts`.
+
+Le même ZIP peut être envoyé sur la boutique Opera (addons.opera.com).
 
 ## Utiliser
 
@@ -47,7 +62,7 @@ Prérequis : Node.js 20 ou plus.
 npm install
 npm run build      # produit dist/, à charger comme extension non empaquetée
 npm run typecheck  # vérification TypeScript
-npm run zip        # build + scribe-libre-extension.zip
+npm run zip        # build + tutome-chrome-edge.zip et tutome-opera.zip
 ```
 
 Après chaque `npm run build`, cliquez sur l'icône « recharger » de l'extension dans `chrome://extensions` (ou `opera://extensions`).

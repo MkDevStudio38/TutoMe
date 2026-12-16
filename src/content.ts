@@ -60,7 +60,7 @@ let rescanTimer: number | undefined;
 
 function maskCss(): string {
   const all = maskAllInputs ? ', input:not([type]), input[type=text], input[type=search], input[type=url], input[type=number], textarea' : '';
-  return `[${MASK_ATTR}], input[type=password], input[type=email], input[type=tel], [data-private], [data-scribe-mask]${all} {
+  return `[${MASK_ATTR}], input[type=password], input[type=email], input[type=tel], [data-private], [data-tutome-mask]${all} {
   filter: blur(5px) !important; -webkit-text-security: disc !important; }`;
 }
 
@@ -345,7 +345,7 @@ function isTextField(el: EventTarget | null): boolean {
 }
 
 function isSensitive(el: Element): boolean {
-  if (el.closest('[data-private], [data-scribe-mask]')) return true;
+  if (el.closest('[data-private], [data-tutome-mask]')) return true;
   if (el instanceof HTMLInputElement) {
     if (['password', 'email', 'tel'].includes(el.type)) return true;
     if (SENSITIVE_AUTOCOMPLETE.test(el.autocomplete)) return true;
@@ -364,7 +364,7 @@ function collectMaskRects(): Rect[] {
     if (r.bottom < 0 || r.right < 0 || r.top > vh || r.left > vw) return;
     rects.push({ x: r.left, y: r.top, w: r.width, h: r.height });
   };
-  document.querySelectorAll('[data-private], [data-scribe-mask]').forEach(push);
+  document.querySelectorAll('[data-private], [data-tutome-mask]').forEach(push);
   document.querySelectorAll('input, textarea').forEach((el) => {
     if (!isTextField(el)) return;
     const field = el as HTMLInputElement | HTMLTextAreaElement;
