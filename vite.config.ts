@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 // Pages de l'extension (popup, éditeur, impression) et service worker.
 // Le content script est compilé à part (vite.content.config.ts) car il doit être un fichier IIFE autonome.
 export default defineConfig({
+  define: { __DESKTOP__: 'false' },
   plugins: [preact()],
   base: '',
   build: {

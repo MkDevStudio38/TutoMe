@@ -150,3 +150,34 @@ input, textarea { font: inherit; color: inherit; }
   .topbar-inner { flex-wrap: wrap; }
 }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; }
+
+/* ---------- Réglages ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.settings { max-width: 760px; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 14px; }
+.panel h2 { font-size: 17px; margin: 0; }
+.panel > p { margin: 0; }
+.choices { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+.choice.selected { border-color: var(--accent); background: #eff6ff; }
+.choice input { margin-top: 4px; }
+.fields { display: flex; flex-direction: column; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
+.field input[type=text], .field input[type=password] { height: 38px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; font-weight: 400; width: 100%; }
+.field input:focus { border-color: var(--accent); outline: none; }
+.field input[type=color] { width: 56px; height: 34px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); }
+.field .muted { font-weight: 400; }
+.field-input { display: flex; gap: 6px; align-items: center; }
+.test-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.check-result { font-size: 13px; padding: 6px 10px; border-radius: 6px; }
+.check-result.ok { background: #f0fdf4; color: #166534; }
+.check-result.ko { background: #fef2f2; color: #991b1b; }
+code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.btn-ai { border-color: #c4b5fd; color: #5b21b6; }
+.btn-ai:hover { background: #f5f3ff; }
+.toast { display: flex; gap: 12px; align-items: center; }
+.toast button { background: none; border: 0; color: #93c5fd; font-weight: 600; padding: 0; }
+.btn-icon.busy svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .btn-icon.busy svg { animation: none; } }
+.meta-line { flex-wrap: wrap; }

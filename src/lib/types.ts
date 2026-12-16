@@ -122,12 +122,34 @@ export interface Settings {
   highlightColor: string;
   /** Suivre plusieurs onglets pendant l'enregistrement. */
   multiTab: boolean;
+  /** Assistant de rédaction (IA). */
+  ai: AiSettings;
+}
+
+export type AiProvider = 'none' | 'chrome' | 'ollama' | 'openai';
+
+export interface AiSettings {
+  provider: AiProvider;
+  ollamaUrl: string;
+  ollamaModel: string;
+  /** API compatible OpenAI (OpenAI, Mistral, Groq, OpenRouter, LM Studio…). */
+  apiUrl: string;
+  apiKey: string;
+  apiModel: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   maskAllInputs: false,
   highlightColor: '#f97316',
   multiTab: false,
+  ai: {
+    provider: 'none',
+    ollamaUrl: 'http://localhost:11434',
+    ollamaModel: 'llama3.2',
+    apiUrl: 'https://api.openai.com/v1',
+    apiKey: '',
+    apiModel: 'gpt-4o-mini',
+  },
 };
 
 /** Messages entre les différentes parties de l'extension. */

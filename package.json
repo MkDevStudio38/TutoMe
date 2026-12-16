@@ -11,10 +11,16 @@
     "zip": "npm run build && rm -f tutome-*.zip && cd dist && zip -qr ../tutome-chrome-edge.zip . && cp ../tutome-chrome-edge.zip ../tutome-opera.zip"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
+    "@tauri-apps/plugin-global-shortcut": "^2.4.1",
+    "@tauri-apps/plugin-http": "^2.10.0",
     "preact": "^11.3.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/chrome": "^0.3.10",
     "typescript": "^7.0.2",
     "vite": "^8.4.4"

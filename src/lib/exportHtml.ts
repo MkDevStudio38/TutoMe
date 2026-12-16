@@ -1,3 +1,4 @@
+import { saveTextFile } from './platform';
 import { shownUrl, type Guide, type Step } from './types';
 
 // Export d'un guide en page HTML autonome : un seul fichier, images intégrées, aucun script.
@@ -108,12 +109,5 @@ export function slugify(s: string): string {
 }
 
 export function downloadText(filename: string, content: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return saveTextFile(filename, content, type);
 }

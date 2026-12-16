@@ -3,7 +3,10 @@ import type { Annotation, Rect } from './types';
 // Dessin des captures : floutage, mise en évidence automatique, annotations et recadrage.
 // Fonctionne avec OffscreenCanvas (service worker) comme avec un <canvas> (éditeur).
 
-export const IMAGE_TYPE = 'image/webp';
+import { IS_DESKTOP } from './platform';
+
+// WebKit (app de bureau sous macOS et Linux) ne sait pas produire de WebP : JPEG à la place.
+export const IMAGE_TYPE = IS_DESKTOP ? 'image/jpeg' : 'image/webp';
 const IMAGE_QUALITY = 0.9;
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;

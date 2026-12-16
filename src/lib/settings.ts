@@ -1,12 +1,13 @@
+import { storageGet, storageSet } from './platform';
 import { DEFAULT_SETTINGS, type Settings } from './types';
 
 export async function loadSettings(): Promise<Settings> {
-  const { settings } = await chrome.storage.local.get('settings');
-  return { ...DEFAULT_SETTINGS, ...(settings as Partial<Settings> | undefined) };
+  const saved = await storageGet<Partial<Settings>>('settings');
+  return { ...DEFAULT_SETTINGS, ...saved, ai: { ...DEFAULT_SETTINGS.ai, ...saved?.ai } };
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const next = { ...(await loadSettings()), ...patch };
-  await chrome.storage.local.set({ settings: next });
+  await storageSet('settings', next);
   return next;
 }
