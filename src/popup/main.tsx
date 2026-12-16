@@ -59,7 +59,7 @@ function Popup() {
     <div class="popup">
       <header class="popup-header">
         <img src="icons/icon48.png" alt="" />
-        <h1>Scribe libre</h1>
+        <h1>TutoMe</h1>
       </header>
 
       {state.recording ? (
@@ -79,7 +79,7 @@ function Popup() {
         <>
           {!capturable && (
             <p class="notice" style={{ margin: 0 }}>
-              Cette page ne peut pas être enregistrée (pages internes du navigateur et boutique d'extensions). Ouvrez un
+              Cette page ne peut pas être enregistrée (pages internes du navigateur et boutiques d'extensions). Ouvrez un
               site web pour commencer.
             </p>
           )}

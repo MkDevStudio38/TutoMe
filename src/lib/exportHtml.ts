@@ -72,7 +72,7 @@ export async function buildGuideDocument(guide: Guide, steps: Step[]): Promise<G
     parts.push('</section>');
   }
 
-  parts.push('<footer class="guide-footer">Guide créé avec Scribe libre, gratuit et open source.</footer>');
+  parts.push('<footer class="guide-footer">Guide créé avec TutoMe, gratuit et open source.</footer>');
   parts.push('</main>');
   return { title: guide.title, css: GUIDE_CSS, body: parts.join('\n') };
 }

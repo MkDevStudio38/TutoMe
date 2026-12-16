@@ -1,6 +1,6 @@
-# Scribe libre
+# TutoMe
 
-Extension Chrome / Edge **gratuite, locale et open source** qui enregistre vos actions dans le
+Extension Chrome / Edge / Opera **gratuite, locale et open source** qui enregistre vos actions dans le
 navigateur et génère un guide pas à pas avec des captures d'écran annotées.
 
 Aucun compte, aucun serveur : les guides restent dans votre navigateur (IndexedDB).
@@ -21,12 +21,12 @@ Aucun compte, aucun serveur : les guides restent dans votre navigateur (IndexedD
 2. Ouvrez `chrome://extensions` (ou `edge://extensions` dans Edge).
 3. Activez **Mode développeur** (en haut à droite dans Chrome, à gauche dans Edge).
 4. Cliquez sur **Charger l'extension non empaquetée** et choisissez le dossier décompressé (celui qui contient `manifest.json`).
-5. Épinglez l'icône Scribe libre dans la barre d'outils (icône puzzle, puis punaise).
+5. Épinglez l'icône TutoMe dans la barre d'outils (icône puzzle, puis punaise).
 
 ## Utiliser
 
 1. Ouvrez le site sur lequel vous voulez faire le guide.
-2. Cliquez sur l'icône Scribe libre, puis sur **Démarrer l'enregistrement** (le badge `REC` s'affiche).
+2. Cliquez sur l'icône TutoMe, puis sur **Démarrer l'enregistrement** (le badge `REC` s'affiche).
 3. Faites votre tâche normalement.
 4. Rouvrez la popup et cliquez sur **Arrêter et ouvrir le guide** : l'éditeur s'ouvre dans un nouvel onglet.
 5. Retouchez les textes, réordonnez, puis **Exporter en HTML** ou **Exporter en PDF** (choisissez « Enregistrer au format PDF » dans la fenêtre d'impression).
@@ -36,7 +36,7 @@ Pour partager un lien gratuitement : publiez le fichier HTML exporté sur GitHub
 ### Limites connues
 
 - Chrome n'autorise que 2 captures d'écran par seconde : si vous enchaînez les clics très vite, certaines captures montrent l'état un peu après l'action.
-- Les pages internes (`chrome://`, Chrome Web Store, `edge://`) ne peuvent pas être enregistrées.
+- Les pages internes (`chrome://`, `edge://`, `opera://`, boutiques d'extensions) ne peuvent pas être enregistrées.
 - Les iframes (contenus intégrés d'un autre site) ne sont pas encore enregistrées.
 
 ## Développer
@@ -50,7 +50,7 @@ npm run typecheck  # vérification TypeScript
 npm run zip        # build + scribe-libre-extension.zip
 ```
 
-Après chaque `npm run build`, cliquez sur l'icône « recharger » de l'extension dans `chrome://extensions`.
+Après chaque `npm run build`, cliquez sur l'icône « recharger » de l'extension dans `chrome://extensions` (ou `opera://extensions`).
 
 ### Architecture
 

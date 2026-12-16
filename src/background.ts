@@ -39,7 +39,7 @@ function captureSoon(windowId: number): Promise<Shot> {
       const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
       return { dataUrl, delay };
     } catch (err) {
-      console.warn('[Scribe libre] capture impossible', err);
+      console.warn('[TutoMe] capture impossible', err);
       return { delay };
     }
   });
@@ -51,7 +51,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 function enqueue<T>(task: () => Promise<T>): Promise<T> {
   const run = queue.then(task, task);
-  queue = run.catch((err) => console.warn('[Scribe libre]', err));
+  queue = run.catch((err) => console.warn('[TutoMe]', err));
   return run;
 }
 
@@ -81,7 +81,7 @@ async function getSettings(): Promise<Settings> {
 async function updateBadge(state: RecordingState) {
   await chrome.action.setBadgeText({ text: state.recording ? 'REC' : '' });
   await chrome.action.setBadgeBackgroundColor({ color: '#dc2626' });
-  await chrome.action.setTitle({ title: state.recording ? 'Scribe libre : enregistrement en cours' : 'Scribe libre' });
+  await chrome.action.setTitle({ title: state.recording ? 'TutoMe : enregistrement en cours' : 'TutoMe' });
 }
 
 // ---------- Démarrage / arrêt ----------

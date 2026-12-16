@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Scribe libre",
-  "short_name": "Scribe libre",
+  "name": "TutoMe",
+  "short_name": "TutoMe",
   "version": "0.1.0",
-  "description": "Enregistrez vos actions dans le navigateur et obtenez un guide pas à pas avec captures annotées. Gratuit, local, open source.",
+  "description": "Enregistrez vos actions et obtenez un guide pas à pas avec captures annotées. Gratuit, local, open source.",
   "minimum_chrome_version": "120",
   "icons": {
     "16": "icons/icon16.png",
@@ -12,7 +12,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Scribe libre",
+    "default_title": "TutoMe",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

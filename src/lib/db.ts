@@ -3,7 +3,7 @@ import type { Guide, Step } from './types';
 // Stockage local (IndexedDB), partagé entre le service worker et les pages de l'extension.
 // Aucune donnée ne quitte le navigateur.
 
-const DB_NAME = 'scribe-libre';
+const DB_NAME = 'tutome';
 const DB_VERSION = 1;
 
 let dbPromise: Promise<IDBDatabase> | null = null;

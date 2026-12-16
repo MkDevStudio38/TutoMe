@@ -26,7 +26,7 @@ function App() {
         <div class="topbar-inner">
           <a class="brand" href="#/">
             <img src="icons/icon48.png" alt="" />
-            Scribe libre
+            TutoMe
           </a>
           <span class="spacer" />
           <span class="muted small">Vos guides restent dans ce navigateur.</span>
@@ -59,7 +59,7 @@ function Library() {
   };
 
   useEffect(() => {
-    document.title = 'Scribe libre · Mes guides';
+    document.title = 'TutoMe · Mes guides';
     load();
   }, []);
 
@@ -78,7 +78,7 @@ function Library() {
         <div class="empty">
           <h2>Aucun guide pour l'instant</h2>
           <p class="muted">
-            Cliquez sur l'icône Scribe libre dans la barre d'outils, puis sur « Démarrer l'enregistrement ». Effectuez
+            Cliquez sur l'icône TutoMe dans la barre d'outils, puis sur « Démarrer l'enregistrement ». Effectuez
             votre tâche, arrêtez l'enregistrement : votre guide apparaîtra ici.
           </p>
         </div>
@@ -129,7 +129,7 @@ function GuideEditor({ guideId }: { guideId: string }) {
   }, [guideId]);
 
   useEffect(() => {
-    if (guide) document.title = `${guide.title} · Scribe libre`;
+    if (guide) document.title = `${guide.title} · TutoMe`;
   }, [guide?.title]);
 
   // Une URL d'image par étape, libérée quand l'étape disparaît.

@@ -53,8 +53,8 @@ function send(message: Message) {
 // Les captures peuvent être prises un peu après l'action (Chrome limite leur fréquence) : les
 // champs sensibles sont donc floutés directement dans la page tant que l'enregistrement dure.
 
-const MASK_ATTR = 'data-scribe-libre-mask';
-const STYLE_ID = 'scribe-libre-mask-style';
+const MASK_ATTR = 'data-tutome-mask';
+const STYLE_ID = 'tutome-mask-style';
 let maskObserver: MutationObserver | null = null;
 let rescanTimer: number | undefined;
 
