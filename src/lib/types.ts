@@ -95,8 +95,10 @@ export interface Step {
   rawImage?: Blob;
   /** Onglet où l'action a eu lieu (usage interne pendant l'enregistrement). */
   tabId?: number;
-  /** Mise en évidence automatique (cercle + cadre) ; vrai par défaut. */
+  /** Cercle automatique sur le point cliqué ; vrai par défaut. */
   autoHighlight?: boolean;
+  /** Cadre automatique autour de l'élément cliqué ; vrai par défaut. */
+  highlightFrame?: boolean;
   /** Annotations ajoutées dans l'éditeur, en pixels de rawImage. */
   annotations?: Annotation[];
   /** Recadrage, en pixels de rawImage. */

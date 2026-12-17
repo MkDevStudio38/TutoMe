@@ -12,12 +12,14 @@ interface Snapshot {
   annotations: Annotation[];
   crop?: Rect;
   autoHighlight: boolean;
+  highlightFrame: boolean;
 }
 
 export interface ImageEditResult {
   annotations: Annotation[];
   crop?: Rect;
   autoHighlight: boolean;
+  highlightFrame: boolean;
   image: Blob;
 }
 
@@ -65,6 +67,7 @@ export function ImageEditor({ step, stepNumber, defaultColor, highlightColor, on
   const [annotations, setAnnotations] = useState<Annotation[]>(step.annotations ?? []);
   const [crop, setCrop] = useState<Rect | undefined>(step.crop);
   const [autoHighlight, setAutoHighlight] = useState(step.autoHighlight ?? true);
+  const [highlightFrame, setHighlightFrame] = useState(step.highlightFrame ?? true);
   const [history, setHistory] = useState<Snapshot[]>([]);
   const [tool, setTool] = useState<Tool>('arrow');
   const [color, setColor] = useState(defaultColor);
@@ -76,7 +79,8 @@ export function ImageEditor({ step, stepNumber, defaultColor, highlightColor, on
   const textDone = useRef(false);
   const drag = useRef<{ startX: number; startY: number; original: Annotation } | null>(null);
 
-  const hasHighlight = !!(step.point || step.target);
+  const hasCircle = !!step.point;
+  const hasFrame = !!step.target;
   const dirty = history.length > 0;
 
   useEffect(() => {
@@ -89,7 +93,8 @@ export function ImageEditor({ step, stepNumber, defaultColor, highlightColor, on
     scale: bitmap && step.viewport.w > 0 ? bitmap.width / step.viewport.w : 1,
     point: step.point,
     targetRect: step.target?.rect,
-    autoHighlight: hasHighlight && autoHighlight,
+    autoHighlight: hasCircle && autoHighlight,
+    highlightFrame: hasFrame && highlightFrame,
     color: highlightColor,
     annotations: draft && draft.kind !== ('crop' as AnnotationKind) ? [...annotations, draft] : annotations,
   });
@@ -130,15 +135,16 @@ export function ImageEditor({ step, stepNumber, defaultColor, highlightColor, on
       ctx.strokeRect(c.x, c.y, c.w, c.h);
       ctx.restore();
     }
-  }, [bitmap, annotations, crop, autoHighlight, draft, selectedId, tool]);
+  }, [bitmap, annotations, crop, autoHighlight, highlightFrame, draft, selectedId, tool]);
 
   // ---------- Historique ----------
-  const snapshot = (): Snapshot => ({ annotations, crop, autoHighlight });
+  const snapshot = (): Snapshot => ({ annotations, crop, autoHighlight, highlightFrame });
   const commit = (next: Partial<Snapshot>) => {
     setHistory((h) => [...h.slice(-49), snapshot()]);
     if (next.annotations) setAnnotations(next.annotations);
     if ('crop' in next) setCrop(next.crop);
     if (next.autoHighlight !== undefined) setAutoHighlight(next.autoHighlight);
+    if (next.highlightFrame !== undefined) setHighlightFrame(next.highlightFrame);
   };
   const undo = () => {
     const prev = history[history.length - 1];
@@ -147,6 +153,7 @@ export function ImageEditor({ step, stepNumber, defaultColor, highlightColor, on
     setAnnotations(prev.annotations);
     setCrop(prev.crop);
     setAutoHighlight(prev.autoHighlight);
+    setHighlightFrame(prev.highlightFrame);
     setSelectedId(null);
   };
   const deleteSelected = () => {
@@ -245,7 +252,7 @@ export function ImageEditor({ step, stepNumber, defaultColor, highlightColor, on
       const moved = annotations.find((a) => a.id === original.id);
       if (moved && (moved.x !== original.x || moved.y !== original.y)) {
         // Le déplacement est déjà affiché : on l'inscrit dans l'historique avec l'état d'avant.
-        setHistory((h) => [...h.slice(-49), { annotations: annotations.map((a) => (a.id === original.id ? original : a)), crop, autoHighlight }]);
+        setHistory((h) => [...h.slice(-49), { annotations: annotations.map((a) => (a.id === original.id ? original : a)), crop, autoHighlight, highlightFrame }]);
       }
       return;
     }
@@ -294,7 +301,7 @@ export function ImageEditor({ step, stepNumber, defaultColor, highlightColor, on
     if (!bitmap) return;
     setSaving(true);
     const image = await renderStepImage(bitmap, { ...scene(), annotations }, crop);
-    onSave({ annotations, crop, autoHighlight, image });
+    onSave({ annotations, crop, autoHighlight, highlightFrame, image });
   };
 
   const close = () => {
@@ -372,10 +379,16 @@ export function ImageEditor({ step, stepNumber, defaultColor, highlightColor, on
           </button>
         </div>
         <div class="ie-group ie-options">
-          {hasHighlight && (
+          {hasCircle && (
             <label class="check">
               <input type="checkbox" checked={autoHighlight} onChange={(e) => commit({ autoHighlight: e.currentTarget.checked })} />
               <span>Cercle sur le clic</span>
+            </label>
+          )}
+          {hasFrame && (
+            <label class="check">
+              <input type="checkbox" checked={highlightFrame} onChange={(e) => commit({ highlightFrame: e.currentTarget.checked })} />
+              <span>Cadre autour de l'élément</span>
             </label>
           )}
           {crop && (

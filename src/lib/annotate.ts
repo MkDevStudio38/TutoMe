@@ -17,7 +17,10 @@ export interface SceneOptions {
   scale: number;
   point?: { x: number; y: number };
   targetRect?: Rect;
+  /** Cercle sur le point cliqué. */
   autoHighlight: boolean;
+  /** Cadre autour de l'élément cliqué ; vrai si absent. */
+  highlightFrame?: boolean;
   color: string;
   annotations: Annotation[];
 }
@@ -57,7 +60,7 @@ export function drawScene(ctx: Ctx2D, source: CanvasImageSource & { width: numbe
   }
 
   // 2. Mise en évidence automatique de l'élément cliqué.
-  if (opts.autoHighlight) drawHighlight(ctx, w, h, opts);
+  drawHighlight(ctx, w, h, opts);
 
   // 3. Annotations.
   const lw = strokeWidth(w);
@@ -82,9 +85,9 @@ export function drawScene(ctx: Ctx2D, source: CanvasImageSource & { width: numbe
 function drawHighlight(ctx: Ctx2D, w: number, h: number, opts: SceneOptions) {
   const s = opts.scale;
   const target = opts.targetRect;
-  if (target && target.w > 0 && target.h > 0) {
+  if (opts.highlightFrame !== false && target && target.w > 0 && target.h > 0) {
     const r = scaleRect(target, s, 6);
-    // On évite d'encadrer les très grands blocs (conteneurs, page entière) : le cercle suffit.
+    // On évite d'encadrer les très grands blocs (conteneurs, page entière).
     if (r.w * r.h < w * h * 0.35) {
       ctx.save();
       ctx.strokeStyle = opts.color;
@@ -95,7 +98,7 @@ function drawHighlight(ctx: Ctx2D, w: number, h: number, opts: SceneOptions) {
       ctx.restore();
     }
   }
-  if (opts.point) {
+  if (opts.autoHighlight && opts.point) {
     ctx.save();
     ctx.fillStyle = hexToRgba(opts.color, 0.25);
     ctx.strokeStyle = opts.color;
