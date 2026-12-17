@@ -47,6 +47,7 @@ Le même ZIP peut être envoyé sur la boutique Opera (addons.opera.com).
 Téléchargez l'installeur dans la page **Releases** du dépôt (créé automatiquement par GitHub Actions, voir plus bas).
 
 - **Windows** : lancez `TutoMe_…_x64-setup.exe`. L'application n'est pas signée : si Windows affiche « Windows a protégé votre ordinateur », cliquez sur *Informations complémentaires* puis *Exécuter quand même*.
+- **Windows sans installation** : décompressez `TutoMe_…_windows_x64_portable.zip` où vous voulez (dossier personnel, clé USB) et lancez `TutoMe.exe`. WebView2 est nécessaire (présent sur Windows 10 et 11 à jour). Les guides restent enregistrés dans `%LOCALAPPDATA%\fr.mkdevstudio.tutome`. Sur un poste géré par une entreprise, vérifiez auprès du service informatique que vous pouvez lancer ce programme.
 - **macOS** : ouvrez le `.dmg` et copiez TutoMe dans Applications, puis dans le Terminal : `xattr -cr /Applications/TutoMe.app`. Au premier enregistrement, autorisez TutoMe dans *Réglages Système > Confidentialité et sécurité* : **Accessibilité** (clics) et **Enregistrement de l'écran** (captures), puis relancez TutoMe.
 - **Linux** : `.AppImage` ou `.deb`. L'enregistrement demande une session X11 (pas Wayland pour l'instant).
 
@@ -97,7 +98,7 @@ npm run desktop:build  # produit l'installeur de votre système dans src-tauri/t
 Le workflow `.github/workflows/release.yml` construit l'extension et les installeurs Windows, macOS et Linux, puis crée une version en **brouillon** dans *Releases*.
 
 1. Mettez le même numéro de version dans `package.json`, `public/manifest.json`, `src-tauri/tauri.conf.json` et `src-tauri/Cargo.toml`.
-2. `git tag v0.3.0 && git push origin v0.3.0` (ou *Actions > Publier une version > Run workflow*).
+2. `git tag v0.5.0 && git push origin v0.5.0` (ou *Actions > Publier une version > Run workflow*).
 3. Relisez le brouillon dans *Releases* et cliquez sur *Publish release*.
 
 Aucun secret n'est nécessaire. Dans *Settings > Actions > General*, les actions doivent être autorisées (c'est le cas par défaut).

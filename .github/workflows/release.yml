@@ -1,5 +1,5 @@
 # Publie une version : extension (Chrome, Edge, Opera) + application de bureau (Windows, macOS, Linux).
-# Déclenchement : pousser une étiquette « v0.3.0 » (git tag v0.3.0 && git push origin v0.3.0),
+# Déclenchement : pousser une étiquette « v0.5.0 » (git tag v0.5.0 && git push origin v0.5.0),
 # ou lancer le workflow à la main depuis l'onglet Actions.
 # La version est créée en brouillon : relisez-la dans « Releases » puis publiez-la.
 name: Publier une version
@@ -46,6 +46,7 @@ jobs:
 
             **Application de bureau** :
             - Windows : `TutoMe_x.y.z_x64-setup.exe` (Windows peut afficher « Windows a protégé votre ordinateur » : Informations complémentaires > Exécuter quand même).
+            - Windows sans installation : `TutoMe_x.y.z_windows_x64_portable.zip`. Décompressez-le où vous voulez et lancez `TutoMe.exe` (WebView2 requis, présent sur Windows 10 et 11 à jour).
             - macOS : `TutoMe_x.y.z_universal.dmg`. L'application n'est pas signée : après l'avoir copiée dans Applications, lancez `xattr -cr /Applications/TutoMe.app` dans le Terminal, puis autorisez TutoMe dans Réglages Système > Confidentialité et sécurité > Accessibilité et Enregistrement de l'écran.
             - Linux : `.AppImage` ou `.deb` (session X11).
           files: |
@@ -94,3 +95,24 @@ jobs:
         with:
           releaseId: ${{ needs.extension.outputs.release_id }}
           args: ${{ matrix.args }}
+      - name: Version portable Windows
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.extension.outputs.release_id }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          dir=TutoMe-portable
+          mkdir -p "$dir"
+          cp src-tauri/target/release/tutome.exe "$dir/TutoMe.exe"
+          printf '%s\r\n' "TutoMe $version - version portable pour Windows" "" \
+            "Aucune installation : lancez TutoMe.exe." \
+            "Necessite WebView2 (present sur Windows 10 et 11 a jour)." \
+            "Les guides sont enregistres dans %LOCALAPPDATA%\\fr.mkdevstudio.tutome." > "$dir/LISEZMOI.txt"
+          zip="TutoMe_${version}_windows_x64_portable.zip"
+          7z a "$zip" "./$dir/*" > /dev/null
+          curl --fail -sS -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" -H "Content-Type: application/zip" \
+            --data-binary "@$zip" \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/$RELEASE_ID/assets?name=$zip" > /dev/null
