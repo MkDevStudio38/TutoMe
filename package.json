@@ -12,7 +12,8 @@
     "dev:desktop": "vite --config vite.desktop.config.ts",
     "build:desktop": "vite build --config vite.desktop.config.ts",
     "desktop": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

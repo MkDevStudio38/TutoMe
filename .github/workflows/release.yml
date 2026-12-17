@@ -27,12 +27,19 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run zip
+      - name: Numéro de version
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT";
+          else echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"; fi
       - name: Créer la version (brouillon)
         id: release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.run_number) }}
-          name: TutoMe ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: TutoMe ${{ steps.version.outputs.tag }}
           draft: true
           body: |
             **Extension** : décompressez `tutome-chrome-edge.zip` (ou `tutome-opera.zip`) puis chargez le dossier dans la page des extensions, en mode développeur.
